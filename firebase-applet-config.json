@@ -1,12 +1,13 @@
 {
-  projectId:
-appId:
-apiKey:
-authDomain:
-firestoreDatabaseId:
-storageBucket:
-messagingSenderId:
-measurementId:
-oAuthClientId:
-recaptchaSiteKey:""
+  // Firebase Configuration (Reference Only)
+  // projectId: "",
+  // appId: "",
+  // apiKey: "",
+  // authDomain: "",
+  // firestoreDatabaseId: "",
+  // storageBucket: "",
+  // messagingSenderId: "",
+  // measurementId: "",
+  // oAuthClientId: "",
+  // recaptchaSiteKey: ""
 }
