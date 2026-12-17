@@ -1,0 +1,303 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidGroupCode(id) {
+      return id is string && id.size() >= 6 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidTripCategory(cat) {
+      return cat in ['nature', 'fort-heritage', 'wildlife', 'coastal', 'mountain', 'spiritual'];
+    }
+
+    function isValidPovStance(stance) {
+      return stance in ['must-do', 'scenic-tip', 'caution', 'food-pitstop', 'vibe'];
+    }
+
+    // Validation Blueprints (create + update safe; no existing()/diff() inside)
+    function isValidGroupTrip(data, groupTripId) {
+      return data.keys().hasAll([
+        'id',
+        'name',
+        'subtitle',
+        'category',
+        'ownerId',
+        'ownerName',
+        'days',
+        'stops',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'name',
+        'subtitle',
+        'category',
+        'ownerId',
+        'ownerName',
+        'days',
+        'stops',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.id == groupTripId
+      && isValidGroupCode(data.id)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.subtitle is string && data.subtitle.size() <= 240
+      && data.category is string && isValidTripCategory(data.category)
+      && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+      && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+      && data.days is list && data.days.size() >= 1 && data.days.size() <= 10 && data.days[0] is map
+      && data.stops is list && data.stops.size() <= 25 && (data.stops.size() == 0 || data.stops[0] is map)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGroupMember(data, memberId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'joinedAt'])
+      && data.keys().hasOnly(['uid', 'displayName', 'role', 'joinedAt'])
+      && data.uid is string && data.uid == memberId && data.uid.size() >= 1 && data.uid.size() <= 128
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.role is string && data.role in ['owner', 'member']
+      && data.joinedAt is timestamp;
+    }
+
+    function isValidGroupPov(data, povId, groupTripId) {
+      return data.keys().hasAll([
+        'id',
+        'groupTripId',
+        'stopId',
+        'stopName',
+        'authorUid',
+        'authorName',
+        'stance',
+        'comment',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'groupTripId',
+        'stopId',
+        'stopName',
+        'authorUid',
+        'authorName',
+        'stance',
+        'comment',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.id == povId && isValidId(data.id)
+      && data.groupTripId == groupTripId && isValidGroupCode(data.groupTripId)
+      && data.stopId is string && data.stopId.size() <= 128
+      && data.stopName is string && data.stopName.size() <= 120
+      && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.stance is string && isValidPovStance(data.stance)
+      && data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 600
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserGroupRef(data, groupTripId) {
+      return data.keys().hasAll(['groupTripId', 'tripName', 'role', 'joinedAt'])
+      && data.keys().hasOnly(['groupTripId', 'tripName', 'role', 'joinedAt'])
+      && data.groupTripId == groupTripId && isValidGroupCode(data.groupTripId)
+      && data.tripName is string && data.tripName.size() >= 1 && data.tripName.size() <= 120
+      && data.role is string && data.role in ['owner', 'member']
+      && data.joinedAt is timestamp;
+    }
+
+    // Master Gate relational helpers (supports sequential writes and atomic writeBatch creation)
+    function parentTripExists(groupTripId) {
+      return exists(/databases/$(database)/documents/groupTrips/$(groupTripId));
+    }
+
+    function parentTripExistsAfter(groupTripId) {
+      return parentTripExists(groupTripId)
+        || existsAfter(/databases/$(database)/documents/groupTrips/$(groupTripId));
+    }
+
+    function isGroupOwner(groupTripId) {
+      return parentTripExists(groupTripId)
+        && get(/databases/$(database)/documents/groupTrips/$(groupTripId)).data.ownerId == request.auth.uid;
+    }
+
+    function isGroupOwnerAfter(groupTripId) {
+      return parentTripExistsAfter(groupTripId)
+        && getAfter(/databases/$(database)/documents/groupTrips/$(groupTripId)).data.ownerId == request.auth.uid;
+    }
+
+    function isGroupMember(groupTripId) {
+      return isGroupOwner(groupTripId)
+        || exists(/databases/$(database)/documents/groupTrips/$(groupTripId)/members/$(request.auth.uid));
+    }
+
+    match /groupTrips/{groupTripId} {
+      // Exact join-code lookup requires knowing the group code; list is strictly owner-scoped
+      allow get: if isSignedIn() && isValidGroupCode(groupTripId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidGroupCode(groupTripId)
+        && isValidGroupTrip(incoming(), groupTripId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidGroupCode(groupTripId)
+        && isValidGroupTrip(incoming(), groupTripId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().ownerName == existing().ownerName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subtitle', 'category', 'days', 'stops', 'updatedAt'])
+        && (
+          existing().ownerId == request.auth.uid
+          || exists(/databases/$(database)/documents/groupTrips/$(groupTripId)/members/$(request.auth.uid))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidGroupCode(groupTripId)
+        && existing().ownerId == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if isSignedIn()
+          && isValidGroupCode(groupTripId)
+          && isValidId(memberId)
+          && (memberId == request.auth.uid || isGroupMember(groupTripId));
+
+        allow list: if isSignedIn()
+          && isValidGroupCode(groupTripId)
+          && isGroupMember(groupTripId);
+
+        allow create: if isVerifiedUser()
+          && isValidGroupCode(groupTripId)
+          && isValidId(memberId)
+          && memberId == request.auth.uid
+          && isValidGroupMember(incoming(), memberId)
+          && incoming().joinedAt == request.time
+          && parentTripExistsAfter(groupTripId)
+          && (
+            (incoming().role == 'owner' && isGroupOwnerAfter(groupTripId))
+            || incoming().role == 'member'
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidGroupCode(groupTripId)
+          && isValidId(memberId)
+          && memberId == request.auth.uid
+          && isValidGroupMember(incoming(), memberId)
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName'])
+          && parentTripExists(groupTripId);
+
+        allow delete: if isVerifiedUser()
+          && isValidGroupCode(groupTripId)
+          && isValidId(memberId)
+          && (memberId == request.auth.uid || isGroupOwner(groupTripId));
+      }
+
+      match /povs/{povId} {
+        allow get: if isSignedIn()
+          && isValidGroupCode(groupTripId)
+          && isValidId(povId)
+          && isGroupMember(groupTripId);
+
+        allow list: if isSignedIn()
+          && isValidGroupCode(groupTripId)
+          && isGroupMember(groupTripId);
+
+        allow create: if isVerifiedUser()
+          && isValidGroupCode(groupTripId)
+          && isValidId(povId)
+          && isValidGroupPov(incoming(), povId, groupTripId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isGroupMember(groupTripId);
+
+        allow update: if isVerifiedUser()
+          && isValidGroupCode(groupTripId)
+          && isValidId(povId)
+          && isValidGroupPov(incoming(), povId, groupTripId)
+          && existing().authorUid == request.auth.uid
+          && incoming().authorUid == existing().authorUid
+          && incoming().authorName == existing().authorName
+          && incoming().groupTripId == existing().groupTripId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['stopId', 'stopName', 'stance', 'comment', 'updatedAt'])
+          && isGroupMember(groupTripId);
+
+        allow delete: if isVerifiedUser()
+          && isValidGroupCode(groupTripId)
+          && isValidId(povId)
+          && (existing().authorUid == request.auth.uid || isGroupOwner(groupTripId));
+      }
+    }
+
+    match /users/{userId}/groupRefs/{groupTripId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && isValidGroupCode(groupTripId)
+        && userId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidGroupCode(groupTripId)
+        && userId == request.auth.uid
+        && isValidUserGroupRef(incoming(), groupTripId)
+        && incoming().joinedAt == request.time
+        && parentTripExistsAfter(groupTripId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidGroupCode(groupTripId)
+        && userId == request.auth.uid
+        && isValidUserGroupRef(incoming(), groupTripId)
+        && incoming().groupTripId == existing().groupTripId
+        && incoming().role == existing().role
+        && incoming().joinedAt == existing().joinedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tripName']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidGroupCode(groupTripId)
+        && userId == request.auth.uid;
+    }
+  }
+}

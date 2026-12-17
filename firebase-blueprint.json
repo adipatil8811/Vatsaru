@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "GroupTrip": {
+      "title": "GroupTrip",
+      "description": "A shared multi-stop India road trip itinerary synced across group members.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "category": {
+          "type": "string",
+          "enum": ["nature", "fort-heritage", "wildlife", "coastal", "mountain", "spiritual"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "days": {
+          "type": "array",
+          "description": "Ordered day buckets (1 to 10 days)"
+        },
+        "stops": {
+          "type": "array",
+          "description": "Ordered stop objects (0 to 25 stops)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "subtitle",
+        "category",
+        "ownerId",
+        "ownerName",
+        "days",
+        "stops",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Public collaborator membership record for a group trip (no PII stored).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "member"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "joinedAt"]
+    },
+    "GroupPov": {
+      "title": "GroupPov",
+      "description": "A group member's point of view, perspective, or recommendation on the trip or a specific stop.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "groupTripId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stopId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "stopName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stance": {
+          "type": "string",
+          "enum": ["must-do", "scenic-tip", "caution", "food-pitstop", "vibe"]
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "groupTripId",
+        "stopId",
+        "stopName",
+        "authorUid",
+        "authorName",
+        "stance",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserGroupRef": {
+      "title": "UserGroupRef",
+      "description": "Private index of group trips a signed-in user belongs to.",
+      "type": "object",
+      "properties": {
+        "groupTripId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "member"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["groupTripId", "tripName", "role", "joinedAt"]
+    }
+  },
+  "firestore": {
+    "/groupTrips/{groupTripId}": {
+      "schema": { "$ref": "#/entities/GroupTrip" },
+      "description": "Shared group road trips accessed by join code or group membership."
+    },
+    "/groupTrips/{groupTripId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Collaborators who have joined a shared group trip."
+    },
+    "/groupTrips/{groupTripId}/povs/{povId}": {
+      "schema": { "$ref": "#/entities/GroupPov" },
+      "description": "Member points of view (POVs) on the overall trip or specific stops."
+    },
+    "/users/{userId}/groupRefs/{groupTripId}": {
+      "schema": { "$ref": "#/entities/UserGroupRef" },
+      "description": "Per-user list of joined or owned group trips."
+    }
+  }
+}

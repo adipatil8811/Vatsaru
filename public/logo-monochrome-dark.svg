@@ -1,0 +1,25 @@
+<svg width="320" height="100" viewBox="0 0 320 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g>
+    <line x1="13" y1="86.5" x2="84" y2="86.5" stroke="#E8DCC4" stroke-width="2.2" stroke-linecap="round" opacity="0.3"/>
+    <path d="M15 86.5 L19 72 L30 66.5 L42.5 71 L46 86.5 Z" fill="#E8DCC4"/>
+    <line x1="77" y1="40" x2="72" y2="86.5" stroke="#E8DCC4" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M52 66 L58.5 66 L58 81.5 L53 81.5 Z" fill="#E8DCC4"/>
+    <path d="M51.5 81.5 C51.5 79.8 53 79 55.5 79 C58 79 59.5 79.8 60.5 81.5 L62.5 84.5 L51.5 84.5 Z" fill="#E8DCC4"/>
+    <path d="M32.5 60.5 L38.5 61.5 L37 67.5 L31.2 66.5 Z" fill="#E8DCC4"/>
+    <path d="M25.5 67.5 C25.5 65.8 28.5 64.5 32.5 64.5 C35.5 64.5 37.2 65.5 37.5 67.5 L38 69.2 L25 69.2 Z" fill="#E8DCC4"/>
+    <path d="M39 51 L51 52 L44.5 63.5 L32 60.5 Z" fill="#E8DCC4"/>
+    <path d="M49.5 52 L61 52 L60.5 66.5 L50.5 66.5 Z" fill="#E8DCC4"/>
+    <path d="M60.5 30 L70.5 40.5 L75 48.5" stroke="#E8DCC4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M39.5 30.5 L24 42.5 L34.5 48.5 L40.5 50.2" stroke="#E8DCC4" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(33.2, 47.7) rotate(28)">
+      <rect x="-2.8" y="-3.3" width="5.6" height="6.6" rx="1.2" fill="#E8DCC4"/>
+      <circle cx="0" cy="0" r="1.55" fill="#1C1F22"/>
+    </g>
+    <circle cx="50" cy="17" r="6.8" fill="#E8DCC4"/>
+    <rect x="38.5" y="27" width="23" height="27" rx="6" fill="#E8DCC4"/>
+    <path d="M38.5 35.5 C45 37.5 55 37.5 61.5 35.5" stroke="#1C1F22" stroke-width="1.4"/>
+  </g>
+  <text x="102" y="54" fill="#F5F0E6" font-family="Outfit, Inter, system-ui, sans-serif" font-weight="700" font-size="34" letter-spacing="3.5">VATSARU</text>
+  <circle cx="298" cy="48" r="4" fill="#E8DCC4"/>
+  <text x="103" y="72" fill="#E8DCC4" opacity="0.78" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-weight="600" font-size="11" letter-spacing="3.2">INDIA ROADWAYS</text>
+</svg>
